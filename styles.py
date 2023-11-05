@@ -1,3 +1,5 @@
+# styles.py
+
 from tkinter import font, ttk
 
 def setup_styles():

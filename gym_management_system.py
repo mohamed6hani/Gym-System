@@ -1,10 +1,13 @@
+# gym_management_system.py
+
 import tkinter as tk
 from tkinter import ttk, font
 from tkinter import messagebox
 from member import Member
-import json
 from styles import setup_styles
 from constants import MEMBERSHIP_PLANS
+import pandas as pd
+import json
 
 class GymManagementSystem:
     def __init__(self, master):
@@ -27,44 +30,66 @@ class GymManagementSystem:
         self.phone_number_var = tk.StringVar()
         self.phone_number_var.trace_add("write", self.validate_phone_number)
         
-        self.members = {} # Comes before self.create_widgets().
-                
-        self.create_widgets() # Comes before Validation of Phone number entry.
-        
-        # Define the validation command with the correct parameters
-        vcmd_phone = (self.master.register(self.validate_phone_number), '%d', '%i', '%P', '%s', '%S', '%v', '%V', '%W')
+        self.create_widgets()  # Widgets are created
 
-        # Create the Entry widget for the phone number
+        self.read_members_from_excel()  # Read from Excel instead of JSON
+
+        self.load_members()  # Populate the tree view with the loaded members
+        
+        # Set up validation command for the phone number after creating the phone_number_entry
+        vcmd_phone = (self.master.register(self.validate_phone_number), '%d', '%i', '%P', '%s', '%S', '%v', '%V', '%W')
         self.phone_number_entry = ttk.Entry(self.add_member_frame, textvariable=self.phone_number_var, validate='key', validatecommand=vcmd_phone)
         self.phone_number_entry.grid(column=1, row=2, padx=5, pady=5, sticky=tk.W)
 
-        self.load_members_from_file()  # Load members from file
+        # self.load_members_from_file()  # Load members from file
         self.load_members()  # Populate the tree view with the loaded members
 
         
-    def save_members_to_file(self):
-        with open('members.txt', 'w') as f:
-            members_list = [member.__dict__ for member in self.members.values()]
-            json.dump(members_list, f)
+    import pandas as pd
 
-    def load_members_from_file(self):
-        try:
-            with open('members.txt', 'r') as f:
-                members_list = json.load(f)
-                for member_dict in members_list:
-                    # Convert phone number to string
-                    member_dict['phone_number'] = str(member_dict['phone_number'])
-                    member = Member(**member_dict)
-                    self.members[member.member_id] = member
-        except FileNotFoundError:
-            # Handle file not found error
-            pass
-        except json.JSONDecodeError:
-            # Handle JSON decode error
-            pass
+    def read_members_from_excel(self):
+        # Load the Excel file
+        df = pd.read_excel('members.xlsx')  # Make sure to use the correct file name
+        
+        # Iterate over the DataFrame rows
+        for index, row in df.iterrows():
+            # Insert each member into the Treeview
+            # The columns should be in the same order as the Treeview columns
+            self.tree.insert('', 'end', values=(
+                row['ID'], 
+                row['Name'], 
+                row['Phone Number'],
+                row['Membership Plan'],
+                row['Notes']
+            ))
+
+    
+    def save_members_to_excel(self):
+        # Collect all member data from the Treeview or an internal data structure
+        members_data = []  # This should be populated with the actual data
+
+        # Create a DataFrame from the collected data
+        df = pd.DataFrame(members_data, columns=['ID', 'Name', 'Phone Number', 'Membership Plan', 'Notes'])
+        
+        # Write the DataFrame to an Excel file
+        df.to_excel('members.xlsx', index=False)
+
+        
+    # Assuming `tree` is your TreeView widget and `self.members` is your data
+    def insert_member_to_treeview(self, member):
+        self.tree.insert('', 'end', values=(
+            member['member_id'], 
+            member['name'], 
+            member['phone_number'], 
+            member['membership_plan'], 
+            member['notes']
+        ))
 
 
     def create_widgets(self):
+        # This is where you initialize your Treeview
+        self.tree = ttk.Treeview(self.master)
+        
         self.tabControl = ttk.Notebook(self.master)
         self.tab1 = ttk.Frame(self.tabControl)
         self.tab2 = ttk.Frame(self.tabControl)
@@ -73,17 +98,25 @@ class GymManagementSystem:
         self.tabControl.pack(expand=1, fill="both", padx=10, pady=10)
 
         # Members Tab
-        self.tree = ttk.Treeview(self.tab1, columns=('ID', 'Name', 'Phone Number', 'Membership Plan', 'Notes'), show='headings')
+        # self.tree = ttk.Treeview(self.tab1, columns=('ID', 'Name', 'Phone Number', 'Membership Plan', 'Notes'), show='headings')
+        
+        # Set up the columns, headings, etc. for the tree
+        self.tree['columns'] = ('ID', 'Name', 'Phone Number', 'Membership Plan', 'Notes')
+        
         self.tree.heading('ID', text='ID')
         self.tree.heading('Name', text='Name')
-        self.tree.heading('Phone Number', text='Phone Number')
+        self.tree.heading('Phone Number', text='Phone Numbers')
         self.tree.heading('Membership Plan', text='Membership Plan')
-        self.tree.heading("Notes", text="Notes")
-        self.tree.pack(side=tk.TOP, fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
+        self.tree.heading('Notes', text='Notes')
+        # self.tree.pack(side=tk.TOP, fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
         self.tree.bind('<<TreeviewSelect>>', self.on_tree_select)
 
+        # Pack the tree or place it on the grid
+        self.tree.pack(side=tk.TOP, fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
+        self.tree.pack(fill='both', expand=True)
+
         self.add_member_frame = ttk.LabelFrame(self.tab1, text='Add / Update Member')
-        self.add_member_frame.pack(fill="both", expand="yes", padx=10, pady=10)
+        self.add_member_frame.pack(fill="both", expand=True, padx=10, pady=10)
         self.add_member_frame.columnconfigure(0, weight=1)
         self.add_member_frame.columnconfigure(1, weight=2)
         self.add_member_frame.columnconfigure(2, weight=1)
@@ -118,7 +151,8 @@ class GymManagementSystem:
         ttk.Button(self.add_member_frame, text='Add Member', command=self.add_member).grid(column=0, row=4, padx=10, pady=10, sticky=tk.W)
         ttk.Button(self.add_member_frame, text='Update Member', command=self.update_member).grid(column=1, row=4, padx=10, pady=10, sticky=tk.W)
         ttk.Button(self.add_member_frame, text='Delete Member', command=self.delete_member).grid(column=2, row=4, padx=10, pady=10, sticky=tk.W)
-
+        
+        
         membership_plans = [
             "1 - Year Subscription",
             "6 - Month Subscription",
@@ -247,7 +281,7 @@ class GymManagementSystem:
         for i in self.tree.get_children():
             self.tree.delete(i)
         for member_id, member in self.members.items():
-            # Insert the phone number as a string
+            # Insert the phone number as a string, ensuring leading zero is kept
             self.tree.insert('', 'end', values=member.to_list())
 
 

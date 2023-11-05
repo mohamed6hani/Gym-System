@@ -1,3 +1,5 @@
+# member.py
+
 class Member:
     def __init__(self, member_id, name, phone_number, membership_plan, notes):
         self.member_id = member_id

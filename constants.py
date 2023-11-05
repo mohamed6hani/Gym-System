@@ -1,3 +1,5 @@
+# constants.py
+
 MEMBERSHIP_PLANS = [
     "1 - Year Subscription",
     "6 - Month Subscription",

@@ -1,3 +1,5 @@
+# main.py
+
 import tkinter as tk
 from gym_management_system import GymManagementSystem
 
