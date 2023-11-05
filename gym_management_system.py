@@ -3,17 +3,19 @@
 import tkinter as tk
 from tkinter import ttk, font
 from tkinter import messagebox
+import tkinter
 from member import Member
 from styles import setup_styles
 from constants import MEMBERSHIP_PLANS
 import pandas as pd
 import json
+import os
 
 class GymManagementSystem:
     def __init__(self, master):
         self.master = master
         self.master.title("Gym Management System")
-        self.master.geometry("1200x600")  # Increased window size
+        self.master.geometry("1200x800")  # Increased window size
         
         self.customFont = font.Font(family="Calibri", size=12)  # Calibri font
 
@@ -30,6 +32,10 @@ class GymManagementSystem:
         self.phone_number_var = tk.StringVar()
         self.phone_number_var.trace_add("write", self.validate_phone_number)
         
+        self.members = {}
+        
+        self.members_data = []
+        
         self.create_widgets()  # Widgets are created
 
         self.read_members_from_excel()  # Read from Excel instead of JSON
@@ -42,54 +48,72 @@ class GymManagementSystem:
         self.phone_number_entry.grid(column=1, row=2, padx=5, pady=5, sticky=tk.W)
 
         # self.load_members_from_file()  # Load members from file
-        self.load_members()  # Populate the tree view with the loaded members
-
-        
-    import pandas as pd
+        # self.load_members()  # Populate the tree view with the loaded members
 
     def read_members_from_excel(self):
-        # Load the Excel file
-        df = pd.read_excel('members.xlsx')  # Make sure to use the correct file name
+        file_path = 'members.xlsx'
         
-        # Iterate over the DataFrame rows
-        for index, row in df.iterrows():
-            # Insert each member into the Treeview
-            # The columns should be in the same order as the Treeview columns
-            self.tree.insert('', 'end', values=(
-                row['ID'], 
-                row['Name'], 
-                row['Phone Number'],
-                row['Membership Plan'],
-                row['Notes']
-            ))
+        # Check if the Excel file exists
+        if not os.path.exists(file_path):
+            # If the file does not exist, create an empty DataFrame with the specified headers
+            df = pd.DataFrame(columns=['ID', 'Name', 'Phone Number', 'Membership Plan', 'Notes'])
+            # Save the empty DataFrame as an Excel file
+            df.to_excel(file_path, index=False)
+            print(f"Created a new 'members.xlsx' file with headers.")
+            # Initialize an empty dictionary for members since the file was just created
+            self.members = {}
+        else:
+            # If the file exists, read the Excel file into a DataFrame
+            df = pd.read_excel(file_path)
+            # Check if the 'ID' column is in the DataFrame
+            if 'ID' not in df.columns:
+                raise ValueError("The 'ID' column is missing from the Excel file.")
+            # Convert the DataFrame to a dictionary with the ID as the key
+            self.members = df.set_index('ID').to_dict('index')
+        
+        # Refresh the treeview to display the current state of members
+        self.refresh_treeview()
 
-    
+
     def save_members_to_excel(self):
-        # Collect all member data from the Treeview or an internal data structure
-        members_data = []  # This should be populated with the actual data
+        # Convert the members dictionary to a list of dictionaries for DataFrame
+        members_list = [
+            {
+                'ID': member_info['member_id'],
+                'Name': member_info['name'],
+                'Phone Number': member_info['phone_number'],
+                'Membership Plan': member_info['membership_plan'],
+                'Notes': member_info['notes']
+            }
+            for member_id, member_info in self.members.items()
+        ]
 
-        # Create a DataFrame from the collected data
-        df = pd.DataFrame(members_data, columns=['ID', 'Name', 'Phone Number', 'Membership Plan', 'Notes'])
-        
-        # Write the DataFrame to an Excel file
+        # Create a DataFrame with the desired column headers
+        df = pd.DataFrame(members_list, columns=['ID', 'Name', 'Phone Number', 'Membership Plan', 'Notes'])
+
+        # Save the DataFrame to an Excel file
         df.to_excel('members.xlsx', index=False)
+
+        # You can add a success message here if you want
+        # messagebox.showinfo("Success", "Members saved to Excel successfully.")
+
 
         
     # Assuming `tree` is your TreeView widget and `self.members` is your data
     def insert_member_to_treeview(self, member):
         self.tree.insert('', 'end', values=(
-            member['member_id'], 
-            member['name'], 
-            member['phone_number'], 
-            member['membership_plan'], 
-            member['notes']
+            member['ID'], 
+            member['Name'], 
+            member['Phone Number'], 
+            member['Membership Plan'], 
+            member['Notes']
         ))
 
 
+
+
     def create_widgets(self):
-        # This is where you initialize your Treeview
-        self.tree = ttk.Treeview(self.master)
-        
+        # Initialize the Notebook widget
         self.tabControl = ttk.Notebook(self.master)
         self.tab1 = ttk.Frame(self.tabControl)
         self.tab2 = ttk.Frame(self.tabControl)
@@ -98,37 +122,55 @@ class GymManagementSystem:
         self.tabControl.pack(expand=1, fill="both", padx=10, pady=10)
 
         # Members Tab
-        # self.tree = ttk.Treeview(self.tab1, columns=('ID', 'Name', 'Phone Number', 'Membership Plan', 'Notes'), show='headings')
-        
-        # Set up the columns, headings, etc. for the tree
+        # Initialize the Treeview widget within the first tab
+        self.tree = ttk.Treeview(self.tab1)
+        self.tree.column('#0', width=0, stretch=tk.NO)
         self.tree['columns'] = ('ID', 'Name', 'Phone Number', 'Membership Plan', 'Notes')
-        
+
+        # Configure columns
+        self.tree.column('ID', minwidth=100, width=100, stretch=tk.NO)
+        self.tree.column('Name', minwidth=200, width=200, stretch=tk.NO)
+        self.tree.column('Phone Number', minwidth=150, width=150, stretch=tk.NO)
+        self.tree.column('Membership Plan', minwidth=200, width=200, stretch=tk.NO)
+        self.tree.column('Notes', minwidth=300, width=500, stretch=tk.NO)
+
+        # Configure headings
         self.tree.heading('ID', text='ID')
         self.tree.heading('Name', text='Name')
-        self.tree.heading('Phone Number', text='Phone Numbers')
+        self.tree.heading('Phone Number', text='Phone Number')
         self.tree.heading('Membership Plan', text='Membership Plan')
         self.tree.heading('Notes', text='Notes')
-        # self.tree.pack(side=tk.TOP, fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
-        self.tree.bind('<<TreeviewSelect>>', self.on_tree_select)
 
-        # Pack the tree or place it on the grid
+        # Disable column resizing by intercepting the event
+        def _on_click(event):
+            if self.tree.identify_region(event.x, event.y) == "separator":
+                return "break"
+
+        self.tree.bind('<Button-1>', _on_click)
+        
+        # Disable column resizing by the user
+        for col in self.tree['columns']:
+            self.tree.heading(col, text=col, anchor='w', command=lambda _col=col: None)
+        
+        # Pack the tree at the top of the members tab
         self.tree.pack(side=tk.TOP, fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
-        self.tree.pack(fill='both', expand=True)
 
+        # Add Member Frame
         self.add_member_frame = ttk.LabelFrame(self.tab1, text='Add / Update Member')
         self.add_member_frame.pack(fill="both", expand=True, padx=10, pady=10)
         self.add_member_frame.columnconfigure(0, weight=1)
         self.add_member_frame.columnconfigure(1, weight=2)
         self.add_member_frame.columnconfigure(2, weight=1)
 
+        # Add Member Form Widgets
         ttk.Label(self.add_member_frame, text='ID:').grid(column=0, row=0, sticky=tk.W, padx=10, pady=10)
         ttk.Label(self.add_member_frame, text='Name:').grid(column=0, row=1, sticky=tk.W, padx=10, pady=10)
         ttk.Label(self.add_member_frame, text='Phone Number:').grid(column=0, row=2, sticky=tk.W, padx=10, pady=10)
         ttk.Label(self.add_member_frame, text='Membership Plan:').grid(column=0, row=3, sticky=tk.W, padx=10, pady=10)
-        
-        ttk.Label(self.add_member_frame, text='Notes:').grid(column=5, row=0, sticky=tk.NW, padx=5, pady=5)
+        ttk.Label(self.add_member_frame, text='Notes:').grid(column=0, row=4, sticky=tk.NW, padx=5, pady=5)
+
         self.notes_text = tk.Text(self.add_member_frame, wrap='word', height=5, font=self.customFont)
-        self.notes_text.grid(column=5, row=1, sticky=tk.EW, padx=5, pady=5)
+        self.notes_text.grid(column=1, row=4, sticky=tk.EW, padx=5, pady=5)
         self.add_member_frame.columnconfigure(1, weight=1)  # Make the text field expandable
 
         self.id_var = tk.StringVar()
@@ -138,21 +180,18 @@ class GymManagementSystem:
 
         vcmd_phone = (self.master.register(self.validate_phone_number), '%d', '%i', '%P', '%s', '%S', '%v', '%V', '%W')
         self.phone_number_entry = ttk.Entry(self.add_member_frame, textvariable=self.phone_number_var, validate='key', validatecommand=vcmd_phone)
+        self.phone_number_entry.grid(column=1, row=2, padx=5, pady=5, sticky=tk.W)
 
         vcmd = (self.master.register(self.validate_id), '%S')
-        
-        self.phone_number_entry.grid(column=1, row=2, padx=5, pady=5, sticky=tk.W)
-        
         ttk.Entry(self.add_member_frame, textvariable=self.id_var, validate='key', validatecommand=vcmd).grid(column=1, row=0, padx=5, pady=5, sticky=tk.W)
         ttk.Entry(self.add_member_frame, textvariable=self.name_var).grid(column=1, row=1, padx=5, pady=5, sticky=tk.W)
         ttk.Entry(self.add_member_frame, textvariable=self.phone_number_var).grid(column=1, row=2, padx=5, pady=5, sticky=tk.W)
         ttk.Entry(self.add_member_frame, textvariable=self.membership_plan_var).grid(column=1, row=3, padx=5, pady=5, sticky=tk.W)
 
-        ttk.Button(self.add_member_frame, text='Add Member', command=self.add_member).grid(column=0, row=4, padx=10, pady=10, sticky=tk.W)
-        ttk.Button(self.add_member_frame, text='Update Member', command=self.update_member).grid(column=1, row=4, padx=10, pady=10, sticky=tk.W)
-        ttk.Button(self.add_member_frame, text='Delete Member', command=self.delete_member).grid(column=2, row=4, padx=10, pady=10, sticky=tk.W)
-        
-        
+        ttk.Button(self.add_member_frame, text='Add Member', command=self.add_member).grid(column=0, row=5, padx=10, pady=10, sticky=tk.W)
+        ttk.Button(self.add_member_frame, text='Update Member', command=self.update_member).grid(column=1, row=5, padx=10, pady=10, sticky=tk.W)
+        ttk.Button(self.add_member_frame, text='Delete Member', command=self.delete_member).grid(column=2, row=5, padx=10, pady=10, sticky=tk.W)
+
         membership_plans = [
             "1 - Year Subscription",
             "6 - Month Subscription",
@@ -165,24 +204,28 @@ class GymManagementSystem:
         ]
         membership_plan_combobox = ttk.Combobox(self.add_member_frame, textvariable=self.membership_plan_var, values=membership_plans, state='readonly')
         membership_plan_combobox.grid(column=1, row=3, padx=5, pady=5, sticky=tk.W)
-        
+
+        # Load members into the treeview
         self.load_members()
-    
-    def on_tree_select(self, event=None):  # event is not used but must be accepted
-        # print("Selection event triggered")
-        selected_items = self.tree.selection()
-        # print(f"Selected items: {selected_items}")
-        if selected_items:
-            selected_item = selected_items[0]
-            selected_member = self.tree.item(selected_item)['values']
-            self.id_var.set(selected_member[0])
-            self.name_var.set(selected_member[1])
-            self.phone_number_var.set(selected_member[2])
-            self.membership_plan_var.set(selected_member[3])
-            self.notes_text.delete('1.0', tk.END)
-            self.notes_text.insert(tk.END, selected_member[4])
-        else:
-            self.clear_form()
+            
+    def refresh_treeview(self):
+    # Clear the current items in the tree
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+
+        # Insert new items into the tree
+        for member_info in self.members_data:
+            self.insert_member_to_treeview({
+                'ID': member_info['ID'], 
+                'Name': member_info['Name'], 
+                'Phone Number': member_info['Phone Number'], 
+                'Membership Plan': member_info['Membership Plan'], 
+                'Notes': member_info['Notes']
+            })
+
+
+    # If you have additional code to update other widgets or statuses, add it here
+
             
                                         ############# Validation ###################
     
@@ -215,40 +258,86 @@ class GymManagementSystem:
         return True
 
                                         ############# Members Control ###################
-   
-    def add_member(self):
-        member_id = self.id_var.get().strip()
-        name = self.name_var.get().strip()
-        phone_number = self.phone_number_var.get().strip()
-        membership_plan = self.membership_plan_var.get().strip()
-        notes = self.notes_text.get('1.0', 'end-1c').strip()
 
-        # Check if any field is empty
+    def add_member(self):
+        # Fetch values from the Tkinter variables
+        member_id = self.id_var.get()
+        name = self.name_var.get()
+        phone_number = self.phone_number_var.get()
+        membership_plan = self.membership_plan_var.get()
+        notes = self.notes_text.get("1.0", tk.END).strip()  # Get text from Text widget
+
+        # Validate the input before adding
         if not member_id or not name or not phone_number or not membership_plan:
-            messagebox.showerror("Error", "All fields must be filled out.")
+            messagebox.showerror("Error", "All fields are required except notes.")
             return
 
+        # Assuming self.members is a dictionary containing existing members
         if member_id in self.members:
-            messagebox.showerror("Error", "Member with this ID already exists.")
+            # Member ID already exists, show an error message
+            messagebox.showerror("Error", "A member with this ID already exists.")
+            return
         else:
-            # When creating a new member, make sure to convert the phone number to a string
-            member = Member(member_id, name, str(phone_number), membership_plan, notes)
-            self.members[member_id] = member
-            self.save_members_to_file()
-            self.load_members()
-            messagebox.showinfo("Success", "Member added successfully.")
+            # Member ID does not exist, proceed to add the member
+            new_member = {
+                'member_id': member_id,
+                'name': name,
+                'phone_number': phone_number,
+                'membership_plan': membership_plan,
+                'notes': notes
+            }
+            # Add the new member to the dictionary
+            self.members[member_id] = new_member
+            
+            # Here you would call the function to update the Excel file
+            self.save_members_to_excel()
+
+            # Insert the new member into the treeview
+            self.insert_member_to_treeview(new_member)
+
+            # Show a success message
+            messagebox.showinfo("Success", f"Member '{name}' added successfully.")
+
+            # Clear the form after adding
+            self.clear_form()
+
 
     def update_member(self):
+        # Retrieve the member ID from the entry field
         member_id = self.id_var.get()
-        if member_id not in self.members:
-            messagebox.showerror("Error", "Member not found.")
-        else:
-            self.members[member_id].name = self.name_var.get()
-            self.members[member_id].phone_number = self.phone_number_var.get()
-            self.members[member_id].membership_plan = self.membership_plan_var.get()
-            self.load_members()
+
+        # Check if the member ID exists in the members dictionary
+        if member_id in self.members:
+            # Update the member's information in the dictionary
+            self.members[member_id]['name'] = self.name_var.get()
+            self.members[member_id]['phone_number'] = self.phone_number_var.get()
+            self.members[member_id]['membership_plan'] = self.membership_plan_var.get()
+            self.members[member_id]['notes'] = self.notes_text.get('1.0', tk.END).strip()
+
+            # Update the member's information in the Treeview
+            # Find the Treeview item with the matching member ID
+            for item in self.tree.get_children():
+                if self.tree.item(item)['values'][0] == member_id:
+                    # Update the Treeview item with the new values
+                    self.tree.item(item, values=(
+                        member_id,
+                        self.members[member_id]['name'],
+                        self.members[member_id]['phone_number'],
+                        self.members[member_id]['membership_plan'],
+                        self.members[member_id]['notes']
+                    ))
+                    break  # Exit the loop once the item is found and updated
+
+            # Save the updated members list to the Excel file
+            self.save_members_to_excel()
+
+            # Show a success message
             messagebox.showinfo("Success", "Member updated successfully.")
-        self.save_members_to_file()
+        else:
+            # If the member ID does not exist, show an error message
+            messagebox.showerror("Error", "Member ID not found.")
+
+
 
     def delete_member(self):
         selected_items = self.tree.selection()
@@ -257,35 +346,39 @@ class GymManagementSystem:
             selected_member_id = self.tree.item(selected_item)['values'][0]
             
             # Convert to string if the IDs are stored as strings in the dictionary
-            selected_member_id = str(selected_member_id)
+            selected_member_id_str = str(selected_member_id)
 
             # Ask for confirmation
-            response = messagebox.askyesno("Confirm Delete", "Are you sure you want to delete this member?")
+            response = messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete member with ID {selected_member_id_str}?")
             if response:
                 # Proceed with deletion if the user confirmed
                 try:
                     # Attempt to delete the member from the dictionary
-                    del self.members[selected_member_id]
+                    del self.members[selected_member_id_str]
                     # Delete the member from the treeview
                     self.tree.delete(selected_item)
-                    # Save the updated members list to the file
-                    self.save_members_to_file()
+                    # Save the updated members list to the Excel file
+                    self.save_members_to_excel()
                     # Clear the form if needed
                     self.clear_form()
-                except KeyError as e:
-                    messagebox.showerror("Error", f"Could not delete member with ID {selected_member_id}: {e}")
+                    # Show a success message
+                    messagebox.showinfo("Success", f"Member with ID {selected_member_id_str} deleted successfully.")
+                except KeyError:
+                    messagebox.showerror("Error", f"Member with ID {selected_member_id_str} not found in the system.")
+                except Exception as e:
+                    messagebox.showerror("Error", f"An unexpected error occurred: {e}")
         else:
             messagebox.showerror("Selection Error", "No member selected to delete.")
+
             
     def load_members(self):
         for i in self.tree.get_children():
             self.tree.delete(i)
         for member_id, member in self.members.items():
-            # Insert the phone number as a string, ensuring leading zero is kept
-            self.tree.insert('', 'end', values=member.to_list())
+            # Insert the member data into the treeview
+            self.tree.insert('', 'end', values=list(member.values()))
 
-
-                                                    ############# Clearence ###################
+                                        ############# Clearence ###################
 
     def clear_form(self):
         # Clear all fields
@@ -294,3 +387,5 @@ class GymManagementSystem:
         self.phone_number_var.set('')
         self.membership_plan_var.set('')
         self.notes_text.delete('1.0', tk.END)
+        # Optionally, refresh the treeview if needed
+        self.refresh_treeview()
