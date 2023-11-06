@@ -55,7 +55,7 @@ class GymManagementSystem:
             df.to_excel(file_path, index=False)
             print(f"Created a new 'members.xlsx' file with headers.")
             # Initialize an empty dictionary for members since the file was just created
-            self.members = {}
+#             self.members = {}
         else:
             # If the file exists, read the Excel file into a DataFrame
             df = pd.read_excel(file_path)
@@ -63,7 +63,8 @@ class GymManagementSystem:
             if 'ID' not in df.columns:
                 raise ValueError("The 'ID' column is missing from the Excel file.")
             # Convert the DataFrame to a dictionary with the ID as the key
-            self.members = df.set_index('ID').to_dict('index')
+            for member_id, member_info in df.iterrows():
+                self.members.append(member_info.to_dict())
         
         # Refresh the treeview to display the current state of members
         self.refresh_treeview()
@@ -74,11 +75,11 @@ class GymManagementSystem:
         if all(isinstance(member, dict) for member in self.members):
             members_list = [
                 {
-                    'ID': member_info['member_id'] if 'member_id' in member_info else None,
-                    'Name': member_info['name'] if 'name' in member_info else None,
-                    'Phone Number': member_info['phone_number'] if 'phone_number' in member_info else None,
-                    'Membership Plan': member_info['membership_plan'] if 'membership_plan' in member_info else None,
-                    'Notes': member_info['Notes'] if 'Notes' in member_info else None,
+                    'ID': member_info.get('ID', None),
+                    'Name': member_info.get('Name', None),
+                    'Phone Number': member_info.get('Phone Number', None),
+                    'Membership Plan': member_info.get('Membership Plan', None),
+                    'Notes': member_info.get('Notes', None),
                 }
                 for member_info in self.members
             ]
@@ -87,20 +88,41 @@ class GymManagementSystem:
             df = pd.DataFrame(members_list, columns=['ID', 'Name', 'Phone Number', 'Membership Plan', 'Notes'])
 
             # Save the DataFrame to an Excel file
-            df.to_excel('members.xlsx', index=False)
-
-            # You can add a success message here if you want
-            messagebox.showinfo("Success", "Members saved to Excel successfully.")
+            try:
+                df.to_excel('members.xlsx', index=False)
+                # messagebox.showinfo("Success", "Members saved to Excel successfully.")
+            except Exception as e:
+                messagebox.showerror("Error", f"Failed to save members to Excel. Error: {str(e)}")
         else:
-            print("self.members is not a list of dictionary.")
+            messagebox.showerror("Error", "self.members is not a list of dictionary.")
 
         
     # Assuming `tree` is your TreeView widget and `self.members` is your data
     def insert_member_to_treeview(self, member):
         if all(key in member for key in ['ID', 'Name', 'Phone Number', 'Membership Plan', 'Notes']):
-            self.treeview.insert('', 'end', values=(member['ID'], member['Name'], member['Phone Number'], member['Membership Plan'], member['Notes']))
+            self.tree.insert('', 'end', values=(member['ID'], member['Name'], member['Phone Number'], member['Membership Plan'], member['Notes']))
         else:
             print("The member dictionary does not contain all the required keys.")
+
+    def on_tree_select(self, event):
+        # Get the selected item
+        selected_item = self.tree.selection()
+
+        if selected_item:  # If there is a selected item
+            selected_item = selected_item[0]  # Get the actual item
+            member_info = self.tree.item(selected_item, 'values')
+
+            # Set the form fields with the selected member's information
+            self.id_var.set(member_info[0])
+            self.name_var.set(member_info[1])
+            self.phone_number_var.set(member_info[2])
+            self.membership_plan_var.set(member_info[3])
+            self.notes_text.delete('1.0', tk.END)  # Clear the current notes
+            if member_info[4] != 'nan':  # Add notes if they exist
+                self.notes_text.insert('1.0', member_info[4])
+
+
+
 
 
     def create_widgets(self):
@@ -145,6 +167,8 @@ class GymManagementSystem:
         
         # Pack the tree at the top of the members tab
         self.tree.pack(side=tk.TOP, fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
+        
+        self.tree.bind('<<TreeviewSelect>>', self.on_tree_select)
 
         # Add Member Frame
         self.add_member_frame = ttk.LabelFrame(self.tab1, text='Add / Update Member')
@@ -207,8 +231,6 @@ class GymManagementSystem:
         for member_info in self.members:
             self.tree.insert('', 'end', values=(member_info['ID'], member_info['Name'], member_info['Phone Number'], member_info['Membership Plan'], member_info['Notes']))
 
-    # If you have additional code to update other widgets or statuses, add it here
-
             
                                         ############# Validation ###################
     
@@ -270,90 +292,73 @@ class GymManagementSystem:
             'Notes': notes,
         }
         self.members.append(new_member)
-        self.member_ids[member_id] = len(self.members) - 1
+        self.member_ids[member_id] = new_member
         self.insert_member_to_treeview(new_member)
         self.save_members_to_excel()
 
+
     def delete_member(self):
-        selected_item = self.tree.selection()[0]
-        selected_member_id_str = self.tree.item(selected_item)['values'][0]
-        if selected_member_id_str in self.member_ids:
-            del self.members[self.member_ids[selected_member_id_str]]
-            del self.member_ids[selected_member_id_str]
-            self.tree.delete(selected_item)
-            self.save_members_to_excel()
-            self.clear_form()
-            messagebox.showinfo("Success", f"Member with ID {selected_member_id_str} deleted successfully.")
+        selected_item = self.tree.selection()
+        if not selected_item:  # No item selected
+            messagebox.showerror("Error", "No member selected.")
+            return
+
+        selected_item = selected_item[0]  # Get the selected item
+        selected_member_id_str = str(self.tree.item(selected_item)['values'][0])  # Get the member ID from the selected item
+        
+        # Ask the user for confirmation before deleting
+        response = messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete member with ID {selected_member_id_str}?")
+        if response:
+            # User confirmed the deletion
+            member_index_list = [index for index, member in enumerate(self.members) if str(member['ID']) == selected_member_id_str]
+            
+            if member_index_list:
+                member_index = member_index_list[0]  # Get the index of the member to delete
+                self.members.pop(member_index)  # Delete the member from the list
+                self.tree.delete(selected_item)  # Remove the member from the TreeView
+                self.save_members_to_excel()  # Save the updated list to Excel
+                messagebox.showinfo("Success", f"Member with ID {selected_member_id_str} deleted successfully.")
+            else:
+                messagebox.showerror("Error", f"Member with ID {selected_member_id_str} not found in the system.")
         else:
-            messagebox.showerror("Error", f"Member with ID {selected_member_id_str} not found in the system.")
+            # User canceled the deletion
+            messagebox.showinfo("Cancelled", "Member deletion cancelled.")
+
+            
     
     def update_member(self):
-        # Retrieve the member ID from the entry field
-        member_id = self.id_var.get()
+        selected_item = self.tree.selection()
+        if not selected_item:  # No item selected
+            messagebox.showerror("Error", "No member selected.")
+            return
 
-        # Check if the member ID exists in the members dictionary
-        if member_id in self.members:
-            # Update the member's information in the dictionary
-            self.members[member_id]['name'] = self.name_var.get()
-            self.members[member_id]['phone_number'] = self.phone_number_var.get()
-            self.members[member_id]['membership_plan'] = self.membership_plan_var.get()
-            self.members[member_id]['notes'] = self.notes_text.get('1.0', tk.END).strip()
+        selected_item = selected_item[0]  # Get the selected item
+        selected_member_id_str = str(self.tree.item(selected_item)['values'][0])  # Get the member ID from the selected item
 
-            # Update the member's information in the Treeview
-            # Find the Treeview item with the matching member ID
-            for item in self.tree.get_children():
-                if self.tree.item(item)['values'][0] == member_id:
-                    # Update the Treeview item with the new values
-                    self.tree.item(item, values=(
-                        member_id,
-                        self.members[member_id]['name'],
-                        self.members[member_id]['phone_number'],
-                        self.members[member_id]['membership_plan'],
-                        self.members[member_id]['notes']
-                    ))
-                    break  # Exit the loop once the item is found and updated
+        # Fetch values from the Tkinter variables
+        name = self.name_var.get()
+        phone_number = self.phone_number_var.get()
+        membership_plan = self.membership_plan_var.get()
+        notes = self.notes_text.get("1.0", tk.END).strip()  # Get text from Text widget
 
-            # Save the updated members list to the Excel file
+        # Find the index of the member to update using a list comprehension
+        member_index_list = [index for index, member in enumerate(self.members) if str(member['ID']) == selected_member_id_str]
+        
+        if member_index_list:
+            member_index = member_index_list[0]  # Get the index of the member to update
+            # Update the member's attributes
+            self.members[member_index]['Name'] = name
+            self.members[member_index]['Phone Number'] = phone_number
+            self.members[member_index]['Membership Plan'] = membership_plan
+            self.members[member_index]['Notes'] = notes
+            # Refresh the TreeView
+            self.refresh_treeview()
+            # Save the updated members to Excel
             self.save_members_to_excel()
-
-            # Show a success message
-            messagebox.showinfo("Success", "Member updated successfully.")
+            messagebox.showinfo("Success", f"Member with ID {selected_member_id_str} updated successfully.")
         else:
-            # If the member ID does not exist, show an error message
-            messagebox.showerror("Error", "Member ID not found.")
+            messagebox.showerror("Error", f"Member with ID {selected_member_id_str} not found in the system.")
 
-
-
-    # def delete_member(self):
-    #     selected_items = self.tree.selection()
-    #     if selected_items:  # Check if there is an item selected
-    #         selected_item = selected_items[0]
-    #         selected_member_id = self.tree.item(selected_item)['values'][0]
-            
-    #         # Convert to string if the IDs are stored as strings in the dictionary
-    #         selected_member_id_str = str(selected_member_id)
-
-    #         # Ask for confirmation
-    #         response = messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete member with ID {selected_member_id_str}?")
-    #         if response:
-    #             # Proceed with deletion if the user confirmed
-    #             try:
-    #                 # Attempt to delete the member from the dictionary
-    #                 del self.members[selected_member_id_str]
-    #                 # Delete the member from the treeview
-    #                 self.tree.delete(selected_item)
-    #                 # Save the updated members list to the Excel file
-    #                 self.save_members_to_excel()
-    #                 # Clear the form if needed
-    #                 self.clear_form()
-    #                 # Show a success message
-    #                 messagebox.showinfo("Success", f"Member with ID {selected_member_id_str} deleted successfully.")
-    #             except KeyError:
-    #                 messagebox.showerror("Error", f"Member with ID {selected_member_id_str} not found in the system.")
-    #             except Exception as e:
-    #                 messagebox.showerror("Error", f"An unexpected error occurred: {e}")
-    #     else:
-    #         messagebox.showerror("Selection Error", "No member selected to delete.")
 
             
     def load_members(self):
