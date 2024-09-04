@@ -333,38 +333,6 @@ class GymManagementSystem:
             messagebox.showerror("Error", "Member ID not found.")
 
 
-
-    # def delete_member(self):
-    #     selected_items = self.tree.selection()
-    #     if selected_items:  # Check if there is an item selected
-    #         selected_item = selected_items[0]
-    #         selected_member_id = self.tree.item(selected_item)['values'][0]
-            
-    #         # Convert to string if the IDs are stored as strings in the dictionary
-    #         selected_member_id_str = str(selected_member_id)
-
-    #         # Ask for confirmation
-    #         response = messagebox.askyesno("Confirm Delete", f"Are you sure you want to delete member with ID {selected_member_id_str}?")
-    #         if response:
-    #             # Proceed with deletion if the user confirmed
-    #             try:
-    #                 # Attempt to delete the member from the dictionary
-    #                 del self.members[selected_member_id_str]
-    #                 # Delete the member from the treeview
-    #                 self.tree.delete(selected_item)
-    #                 # Save the updated members list to the Excel file
-    #                 self.save_members_to_excel()
-    #                 # Clear the form if needed
-    #                 self.clear_form()
-    #                 # Show a success message
-    #                 messagebox.showinfo("Success", f"Member with ID {selected_member_id_str} deleted successfully.")
-    #             except KeyError:
-    #                 messagebox.showerror("Error", f"Member with ID {selected_member_id_str} not found in the system.")
-    #             except Exception as e:
-    #                 messagebox.showerror("Error", f"An unexpected error occurred: {e}")
-    #     else:
-    #         messagebox.showerror("Selection Error", "No member selected to delete.")
-
             
     def load_members(self):
         for i in self.tree.get_children():
