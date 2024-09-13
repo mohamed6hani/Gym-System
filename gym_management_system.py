@@ -8,7 +8,7 @@ from PyQt6.QtWidgets import (
     QApplication, QMainWindow, QLabel, QLineEdit, QPushButton, QVBoxLayout, 
     QHBoxLayout, QWidget, QTableView, QHeaderView, QComboBox, QTextEdit, QMessageBox, QTabWidget, QFormLayout
 )
-from PyQt6.QtGui import QFont, QIntValidator
+from PyQt6.QtGui import QFont
 from PyQt6.QtCore import Qt, QAbstractTableModel
 
 class GymManagementSystem(QMainWindow):
@@ -18,15 +18,15 @@ class GymManagementSystem(QMainWindow):
         self.setWindowTitle("Gym Management System")
         self.setGeometry(100, 100, 1200, 700)
 
-        # Define a color scheme
-        self.bg_color = "#FFFFE0"  # Light yellow background
-        self.text_color = "#000000"  # Black text
-        self.button_color = "#FFD700"  # Golden yellow buttons
-        self.button_text_color = "#000000"  # Black button text
-        self.accent_color = "#FFA500"  # Orange for hover effects
+        # Dark mode color scheme (not too dark)
+        self.bg_color = "#3C3F41"  # Dark gray background
+        self.text_color = "#FFFFFF"  # White text
+        self.button_color = "#4E5255"  # Medium gray buttons
+        self.button_text_color = "#FFFFFF"  # White button text
+        self.accent_color = "#6C7073"  # Lighter gray for hover effects
 
         # Custom font
-        self.customFont = QFont("Arial", 12)
+        self.customFont = QFont("Calibri", 11)
 
         # Variables for data handling
         self.members = []
@@ -61,20 +61,20 @@ class GymManagementSystem(QMainWindow):
 
         # Members Table
         self.members_table = QTableView()
-        self.members_table.setStyleSheet("background-color: white; color: black; gridline-color: gray;")
+        self.members_table.setStyleSheet(f"background-color: #232629; color: {self.text_color}; gridline-color: #5A5E61;")
         self.tab_members.layout.addWidget(self.members_table)
         self.members_table.clicked.connect(self.on_member_select)
 
         # Add Member Form
         form_layout = QFormLayout()
         self.id_input = QLineEdit()
-        self.id_input.setStyleSheet("background-color: white; color: black;")
+        self.id_input.setStyleSheet(f"background-color: #2B2F31; color: {self.text_color}; border: 1px solid #5A5E61;")
         self.name_input = QLineEdit()
-        self.name_input.setStyleSheet("background-color: white; color: black;")
+        self.name_input.setStyleSheet(f"background-color: #2B2F31; color: {self.text_color}; border: 1px solid #5A5E61;")
         self.phone_input = QLineEdit()
-        self.phone_input.setStyleSheet("background-color: white; color: black;")
+        self.phone_input.setStyleSheet(f"background-color: #2B2F31; color: {self.text_color}; border: 1px solid #5A5E61;")
         self.membership_input = QComboBox()
-        self.membership_input.setStyleSheet("background-color: white; color: black;")
+        self.membership_input.setStyleSheet(f"background-color: #2B2F31; color: {self.text_color}; border: 1px solid #5A5E61;")
         self.membership_input.addItems([
             "1 - Year Subscription",
             "6 - Month Subscription",
@@ -86,10 +86,10 @@ class GymManagementSystem(QMainWindow):
             "1 Day Subscription"
         ])
         self.notes_input = QTextEdit()
-        self.notes_input.setStyleSheet("background-color: white; color: black;")
+        self.notes_input.setStyleSheet(f"background-color: #2B2F31; color: {self.text_color}; border: 1px solid #5A5E61;")
 
         # Set QLabel styles
-        label_style = f"color: {self.text_color};"
+        label_style = f"color: {self.text_color}; font-family: {self.customFont.family()}; font-size: {self.customFont.pointSize()}pt;"
         id_label = QLabel("ID:")
         id_label.setStyleSheet(label_style)
         name_label = QLabel("Name:")
@@ -122,8 +122,10 @@ class GymManagementSystem(QMainWindow):
                 QPushButton {{
                     background-color: {self.button_color};
                     color: {self.button_text_color};
-                    border: 2px solid {self.button_color};
+                    border: 1px solid #5A5E61;
                     padding: 5px 10px;
+                    font-family: {self.customFont.family()};
+                    font-size: {self.customFont.pointSize()}pt;
                 }}
                 QPushButton:hover {{
                     background-color: {self.accent_color};
@@ -145,20 +147,22 @@ class GymManagementSystem(QMainWindow):
 
         # Attendance Table
         self.attendance_table = QTableView()
-        self.attendance_table.setStyleSheet("background-color: white; color: black; gridline-color: gray;")
+        self.attendance_table.setStyleSheet(f"background-color: #232629; color: {self.text_color}; gridline-color: #5A5E61;")
         self.tab_attendance.layout.addWidget(self.attendance_table)
 
         # Mark Attendance Widgets
         attendance_layout = QHBoxLayout()
         self.attendance_id_input = QLineEdit()
-        self.attendance_id_input.setStyleSheet("background-color: white; color: black;")
+        self.attendance_id_input.setStyleSheet(f"background-color: #2B2F31; color: {self.text_color}; border: 1px solid #5A5E61;")
         mark_button = QPushButton("Mark Attendance")
         mark_button.setStyleSheet(f"""
             QPushButton {{
                 background-color: {self.button_color};
-                color: #000000;
-                border: 2px solid {self.button_color};
+                color: {self.button_text_color};
+                border: 1px solid #5A5E61;
                 padding: 5px 10px;
+                font-family: {self.customFont.family()};
+                font-size: {self.customFont.pointSize()}pt;
             }}
             QPushButton:hover {{
                 background-color: {self.accent_color};
@@ -167,7 +171,10 @@ class GymManagementSystem(QMainWindow):
         """)
         mark_button.clicked.connect(lambda: self.update_attendance(self.attendance_id_input.text()))
 
-        attendance_layout.addWidget(QLabel("Member ID:", self))
+        attendance_label = QLabel("Member ID:")
+        attendance_label.setStyleSheet(label_style)
+
+        attendance_layout.addWidget(attendance_label)
         attendance_layout.addWidget(self.attendance_id_input)
         attendance_layout.addWidget(mark_button)
 
@@ -179,7 +186,11 @@ class GymManagementSystem(QMainWindow):
         main_layout.addWidget(self.tabs)
         self.setCentralWidget(container)
 
-        self.setStyleSheet(f"background-color: {self.bg_color}; color: #000000;")
+        self.setStyleSheet(f"background-color: {self.bg_color}; color: {self.text_color};")
+
+        # Refresh tables
+        self.refresh_members_table()
+        self.refresh_attendance_table()
 
     def read_members_from_excel(self):
         file_path = 'members.xlsx'
@@ -191,7 +202,9 @@ class GymManagementSystem(QMainWindow):
             if 'ID' not in df.columns:
                 raise ValueError("The 'ID' column is missing from the Excel file.")
             for _, row in df.iterrows():
-                self.members.append(row.to_dict())
+                member = row.to_dict()
+                self.members.append(member)
+                self.member_ids[str(member['ID'])] = member
         self.refresh_members_table()
 
     def save_members_to_excel(self):
@@ -217,7 +230,7 @@ class GymManagementSystem(QMainWindow):
         self.attendance_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
 
     def update_attendance(self, member_id):
-        member_record = next((member for member in self.members if str(member['ID']) == member_id), None)
+        member_record = self.member_ids.get(member_id)
         if not member_record:
             QMessageBox.critical(self, "Error", "This member is not in the gym.")
             return
@@ -228,6 +241,7 @@ class GymManagementSystem(QMainWindow):
         self.attendance_df = pd.concat([self.attendance_df, new_entry], ignore_index=True)
         self.attendance_df.to_excel('attendance.xlsx', index=False)
         self.refresh_attendance_table()
+        QMessageBox.information(self, "Success", "Attendance marked successfully.")
 
     def add_member(self):
         member_id = self.id_input.text()
@@ -255,45 +269,47 @@ class GymManagementSystem(QMainWindow):
         self.member_ids[member_id] = new_member
         self.refresh_members_table()
         self.save_members_to_excel()
+        self.clear_form()
+        QMessageBox.information(self, "Success", "Member added successfully.")
 
     def update_member(self):
-        selected_row = self.members_table.currentIndex().row()
-        if selected_row < 0:
-            QMessageBox.critical(self, "Error", "No member selected.")
+        member_id = self.id_input.text()
+        if member_id not in self.member_ids:
+            QMessageBox.critical(self, "Error", "Member not found.")
             return
 
-        member_id = self.id_input.text()
         name = self.name_input.text()
         phone_number = self.phone_input.text()
         membership_plan = self.membership_input.currentText()
         notes = self.notes_input.toPlainText()
 
-        # Find the member and update their details
-        for member in self.members:
-            if str(member['ID']) == member_id:
-                member['Name'] = name
-                member['Phone Number'] = phone_number
-                member['Membership Plan'] = membership_plan
-                member['Notes'] = notes
-                break
+        member = self.member_ids[member_id]
+        member['Name'] = name
+        member['Phone Number'] = phone_number
+        member['Membership Plan'] = membership_plan
+        member['Notes'] = notes
 
         self.refresh_members_table()
         self.save_members_to_excel()
         QMessageBox.information(self, "Update Successful", f"The member with ID {member_id} has been updated.")
 
     def delete_member(self):
-        selected_row = self.members_table.currentIndex().row()
-        if selected_row < 0:
-            QMessageBox.critical(self, "Error", "No member selected.")
+        member_id = self.id_input.text()
+        if member_id not in self.member_ids:
+            QMessageBox.critical(self, "Error", "Member not found.")
             return
 
-        member_id = self.members[selected_row]['ID']
-        response = QMessageBox.question(self, "Confirm Delete", f"Are you sure you want to delete member with ID {member_id}?", QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+        response = QMessageBox.question(
+            self, "Confirm Delete", f"Are you sure you want to delete member with ID {member_id}?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+        )
         if response == QMessageBox.StandardButton.Yes:
-            del self.members[selected_row]
-            self.member_ids.pop(member_id, None)
+            self.members.remove(self.member_ids[member_id])
+            del self.member_ids[member_id]
             self.refresh_members_table()
             self.save_members_to_excel()
+            self.clear_form()
+            QMessageBox.information(self, "Success", "Member deleted successfully.")
 
     def clear_form(self):
         self.id_input.clear()
@@ -301,34 +317,15 @@ class GymManagementSystem(QMainWindow):
         self.phone_input.clear()
         self.membership_input.setCurrentIndex(0)
         self.notes_input.clear()
-        self.refresh_members_table()
 
     def on_member_select(self, index):
         selected_row = index.row()
         member = self.members[selected_row]
         self.id_input.setText(str(member['ID']))
         self.name_input.setText(member['Name'])
-        self.phone_input.setText(str(member['Phone Number']))  # Convert phone number to string
+        self.phone_input.setText(str(member['Phone Number']))
         self.membership_input.setCurrentText(member['Membership Plan'])
         self.notes_input.setPlainText(member['Notes'])
-
-    def validate_id(self):
-        validator = QIntValidator(0, 999999)
-        return validator
-
-    def validate_phone_number(self):
-        def validate(action, index, value_if_allowed, prior_value, text, validation_type, trigger_type, widget_name):
-            if action == '1':
-                if not text.isdigit():
-                    return False
-                if len(value_if_allowed) > 11:
-                    return False
-                if index == '0' and text != '0':
-                    return False
-                if index == '1' and text != '1':
-                    return False
-            return True
-        return validate
 
     def load_members(self):
         self.refresh_members_table()
@@ -336,17 +333,17 @@ class GymManagementSystem(QMainWindow):
 class MembersTableModel(QAbstractTableModel):
     def __init__(self, data):
         super().__init__()
-        self.data = data
+        self.data_list = data
 
     def rowCount(self, parent=None):
-        return len(self.data)
+        return len(self.data_list)
 
     def columnCount(self, parent=None):
         return 5
 
     def data(self, index, role):
         if role == Qt.ItemDataRole.DisplayRole:
-            member = self.data[index.row()]
+            member = self.data_list[index.row()]
             column = index.column()
             if column == 0:
                 return member['ID']
@@ -368,17 +365,17 @@ class MembersTableModel(QAbstractTableModel):
 class AttendanceTableModel(QAbstractTableModel):
     def __init__(self, data):
         super().__init__()
-        self.data = data
+        self.data_df = data
 
     def rowCount(self, parent=None):
-        return len(self.data)
+        return len(self.data_df)
 
     def columnCount(self, parent=None):
         return 4
 
     def data(self, index, role):
         if role == Qt.ItemDataRole.DisplayRole:
-            entry = self.data.iloc[index.row()]
+            entry = self.data_df.iloc[index.row()]
             column = index.column()
             if column == 0:
                 return entry['ID']
