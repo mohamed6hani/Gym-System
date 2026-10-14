@@ -1,0 +1,135 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  RECEPTIONIST
+}
+
+enum MemberStatus {
+  ACTIVE
+  EXPIRING_SOON
+  OVERDUE
+  ARCHIVED
+}
+
+enum CheckInSource {
+  QR
+  MANUAL
+}
+
+model AppConfig {
+  id              Int      @id
+  gymNameAr       String?
+  gymNameEn       String?
+  phone           String?
+  address         String?
+  currency        String   @default("EGP")
+  locale          String   @default("ar")
+  isSetupComplete Boolean  @default(false)
+  demoLoaded      Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model User {
+  id               String    @id @default(cuid())
+  fullName         String
+  username         String    @unique
+  passwordHash     String
+  role             Role
+  isActive         Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  sessions         Session[]
+  recordedPayments Payment[] @relation("PaymentRecorder")
+  recordedRenewals Renewal[] @relation("RenewalRecorder")
+  handledCheckIns  CheckIn[] @relation("CheckInHandler")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Plan {
+  id           String    @id @default(cuid())
+  name         String
+  durationDays Int
+  price        Float
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  members      Member[]
+  renewals     Renewal[]
+}
+
+model Member {
+  id              String       @id @default(cuid())
+  legacyId        String?
+  fullName        String
+  phone           String
+  note            String?
+  planId          String?
+  membershipStart DateTime?
+  membershipEnd   DateTime?
+  status          MemberStatus @default(ACTIVE)
+  qrToken         String       @unique
+  archivedAt      DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  plan            Plan?        @relation(fields: [planId], references: [id])
+  payments        Payment[]
+  renewals        Renewal[]
+  checkIns        CheckIn[]
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  memberId      String
+  amount        Float
+  method        String
+  note          String?
+  receiptNumber String   @unique
+  recordedAt    DateTime @default(now())
+  recordedById  String
+  member        Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  recordedBy    User     @relation("PaymentRecorder", fields: [recordedById], references: [id])
+  renewal       Renewal?
+}
+
+model Renewal {
+  id           String   @id @default(cuid())
+  memberId     String
+  planId       String
+  oldEndDate   DateTime?
+  newEndDate   DateTime
+  paymentId    String?  @unique
+  createdAt    DateTime @default(now())
+  recordedById String
+  member       Member   @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  plan         Plan     @relation(fields: [planId], references: [id])
+  payment      Payment? @relation(fields: [paymentId], references: [id])
+  recordedBy   User     @relation("RenewalRecorder", fields: [recordedById], references: [id])
+}
+
+model CheckIn {
+  id            String        @id @default(cuid())
+  memberId      String
+  checkedInAt   DateTime      @default(now())
+  source        CheckInSource
+  overrideReason String?
+  handledById   String
+  member        Member        @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  handledBy     User          @relation("CheckInHandler", fields: [handledById], references: [id])
+}
